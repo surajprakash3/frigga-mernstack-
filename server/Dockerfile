@@ -3,10 +3,10 @@ FROM node:22-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY server/package*.json ./
+COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY server/src ./src
+COPY src ./src
 
 RUN addgroup -S cloudops && adduser -S cloudops -G cloudops
 USER cloudops
