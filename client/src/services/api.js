@@ -4,8 +4,11 @@ const fallbackApiUrl = import.meta.env.DEV
   ? 'http://localhost:5000/api'
   : 'https://cloudops-mernstack.onrender.com/api'
 
+const rawBaseUrl = (import.meta.env.VITE_API_URL || fallbackApiUrl).trim().replace(/\/+$/, '')
+const baseURL = rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`
+
 const api = axios.create({
-  baseURL: (import.meta.env.VITE_API_URL || fallbackApiUrl).replace(/\/+$/, ''),
+  baseURL,
   timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
