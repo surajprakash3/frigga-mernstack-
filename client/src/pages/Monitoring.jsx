@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { Activity, RefreshCw } from 'lucide-react'
 import { monitoringService } from '../services/phase5Service'
-import { getApiError, formatDate } from '../utils/formatters'
+import { getApiError } from '../utils/formatters'
 import MonitoringCard from '../components/phase5/MonitoringCard'
 import MetricsChart from '../components/phase5/MetricsChart'
 import Loading from '../components/common/Loading'
 import ErrorMessage from '../components/common/ErrorMessage'
 import EmptyState from '../components/common/EmptyState'
-import { Activity } from 'lucide-react'
 
 export default function Monitoring() {
   const [items, setItems] = useState([])
   const [selected, setSelected] = useState(null)
   const [history, setHistory] = useState([])
-  const [lastRefresh] = useState(() => new Date())
+  const [historyVersion, setHistoryVersion] = useState(0)
+  const [lastRefresh, setLastRefresh] = useState(() => new Date())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -23,6 +23,7 @@ export default function Monitoring() {
     try {
       const response = await monitoringService.list()
       setItems(response.data.monitoring || [])
+      setLastRefresh(new Date())
     } catch (err) {
       setError(getApiError(err, 'Unable to load monitoring data'))
     } finally {
@@ -48,14 +49,18 @@ export default function Monitoring() {
         disk: item.disk,
       }))
       setHistory(rows)
-    }).catch((err) => setError(getApiError(err, 'Unable to load monitoring history')))
+    }).catch((err) => {
+      if (!active) return
+      setError(getApiError(err, 'Unable to load monitoring history'))
+    })
     return () => { active = false }
-  }, [selected])
+  }, [selected, historyVersion])
 
   const openResource = async (resource) => {
-    setSelected(resource)
     try {
       await monitoringService.get(resource._id)
+      setSelected(resource)
+      setHistoryVersion((version) => version + 1)
       await load()
     } catch (err) {
       setError(getApiError(err, 'Unable to refresh resource metrics'))
@@ -83,7 +88,7 @@ export default function Monitoring() {
             <>
               <section className="monitoring-selected">
                 <div className="panel panel-header"><div><p>Selected resource</p><h3>{selected.name}</h3></div></div>
-                <p className="muted">Last refresh: {formatDate(lastRefresh)}</p>
+                <p className="muted">Last refresh: {lastRefresh.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
               </section>
               <section className="charts-grid three-charts">
                 <MetricsChart data={history} field="cpu" title="CPU utilization" color="#2563eb" />

@@ -47,13 +47,19 @@ export default function Resources() {
         page: requestedPage,
         limit,
       })
-      setResources(response.data.resources || [])
+      const fetched = response.data.resources || []
+      const total = response.data.total || 0
+      const pages = response.data.pages || 1
+      if (fetched.length === 0 && requestedPage > 1 && total > 0) {
+        setPage(pages)
+        return
+      }
+      setResources(fetched)
       setPagination({
-        total: response.data.total || 0,
+        total,
         page: response.data.page || requestedPage,
-        pages: response.data.pages || 1,
+        pages,
       })
-      setPage(response.data.page || requestedPage)
     } catch (err) {
       setError(getApiError(err, 'Unable to load resources'))
     } finally {
@@ -62,11 +68,7 @@ export default function Resources() {
   }, [debouncedSearch, status, type, limit])
 
   useEffect(() => {
-    loadResources(1)
-  }, [debouncedSearch, status, type, loadResources])
-
-  useEffect(() => {
-    if (page > 1) loadResources(page)
+    loadResources(page)
   }, [page, loadResources])
 
   const openCreate = () => {

@@ -44,8 +44,15 @@ const createIncident = async (req, res) => {
     }
 
     const incident = await Incident.create({
-      title: title.trim(), description: description.trim(), severity, status,
-      category, relatedResource, createdBy: req.user._id, assignedTo: assignee?._id || null
+      title: title.trim(),
+      description: description.trim(),
+      severity,
+      status,
+      category,
+      relatedResource,
+      createdBy: req.user._id,
+      assignedTo: assignee?._id || null,
+      resolvedAt: ["Resolved", "Closed"].includes(status) ? new Date() : null
     });
     await logActivity({
       user: req.user, action: "INCIDENT_CREATED",
@@ -78,8 +85,8 @@ const getIncidents = async (req, res) => {
     }
     if (req.query.severity) filter.severity = req.query.severity;
     if (req.query.status) filter.status = req.query.status;
-    if (req.query.search) {
-      const search = String(req.query.search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const search = req.query.search.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.title = { $regex: search, $options: "i" };
     }
 
@@ -132,15 +139,21 @@ const updateIncident = async (req, res) => {
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ success: false, message: "No valid fields provided" });
     }
-    if (updates.title && (typeof updates.title !== "string" || updates.title.trim().length < 2 || updates.title.trim().length > 120)) {
-      return res.status(400).json({ success: false, message: "Invalid title" });
+    if ("title" in updates) {
+      if (typeof updates.title !== "string" || updates.title.trim().length < 2 || updates.title.trim().length > 120) {
+        return res.status(400).json({ success: false, message: "Invalid title" });
+      }
+      updates.title = updates.title.trim();
     }
-    if (updates.description && (typeof updates.description !== "string" || updates.description.length > 3000)) {
-      return res.status(400).json({ success: false, message: "Invalid description" });
+    if ("description" in updates) {
+      if (typeof updates.description !== "string" || updates.description.trim().length < 1 || updates.description.length > 3000) {
+        return res.status(400).json({ success: false, message: "Invalid description" });
+      }
+      updates.description = updates.description.trim();
     }
-    if (updates.severity && !severities.includes(updates.severity)) return res.status(400).json({ success: false, message: "Invalid severity" });
-    if (updates.category && !categories.includes(updates.category)) return res.status(400).json({ success: false, message: "Invalid category" });
-    if (updates.relatedResource) {
+    if ("severity" in updates && !severities.includes(updates.severity)) return res.status(400).json({ success: false, message: "Invalid severity" });
+    if ("category" in updates && !categories.includes(updates.category)) return res.status(400).json({ success: false, message: "Invalid category" });
+    if ("relatedResource" in updates) {
       if (!mongoose.isValidObjectId(updates.relatedResource)) return res.status(400).json({ success: false, message: "Invalid resource" });
       const filter = { _id: updates.relatedResource };
       if (req.user.role !== "admin") filter.owner = req.user._id;

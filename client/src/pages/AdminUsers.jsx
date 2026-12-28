@@ -28,6 +28,8 @@ export default function AdminUsers() {
   useEffect(() => { load() }, [])
 
   const changeRole = async (user, role) => {
+    setError('')
+    setNotice('')
     try {
       await adminService.updateRole(user._id, role)
       setNotice('User role updated.')
@@ -38,6 +40,8 @@ export default function AdminUsers() {
   }
 
   const toggleStatus = async (user) => {
+    setError('')
+    setNotice('')
     try {
       await adminService.updateStatus(user._id, !user.isActive)
       setNotice('User status updated.')
@@ -50,13 +54,18 @@ export default function AdminUsers() {
   return (
     <div className="page-content">
       <section className="page-heading"><div><p className="eyebrow">Administration</p><h2>User management</h2></div></section>
-      {notice && <div className="alert alert-success">{notice}</div>}
+      {notice && (
+        <div className="alert alert-success" role="status">
+          {notice}
+          <button type="button" aria-label="Dismiss" onClick={() => setNotice('')}>×</button>
+        </div>
+      )}
       <ErrorMessage message={error} />
       <section className="panel resource-panel">
-        <div className="filters">
+        <form className="filters" onSubmit={(event) => { event.preventDefault(); load() }}>
           <label className="search-box"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search users..." /></label>
-          <button className="button button-secondary" type="button" onClick={load}>Search</button>
-        </div>
+          <button className="button button-secondary" type="submit">Search</button>
+        </form>
         {loading ? <Loading /> : (
           <div className="table-scroll">
             <table className="data-table">
@@ -65,7 +74,7 @@ export default function AdminUsers() {
                 <tr key={user._id}>
                   <td><strong>{user.name}</strong></td>
                   <td>{user.email}</td>
-                  <td><select value={user.role} onChange={(event) => changeRole(user, event.target.value)}><option value="user">user</option><option value="admin">admin</option></select></td>
+                  <td><select aria-label={`Role for ${user.name}`} value={user.role} onChange={(event) => changeRole(user, event.target.value)}><option value="user">user</option><option value="admin">admin</option></select></td>
                   <td><span className={`status-badge ${user.isActive ? 'status-running' : 'status-stopped'}`}>{user.isActive ? 'Active' : 'Inactive'}</span></td>
                   <td>{formatDate(user.createdAt)}</td>
                   <td><button className="button button-secondary" type="button" onClick={() => toggleStatus(user)}>{user.isActive ? 'Deactivate' : 'Activate'}</button></td>

@@ -47,17 +47,18 @@ const createResource = async (req, res) => {
       owner: req.user._id
     });
 
-    res.status(201).json({
-      success: true,
-      message: "Resource created successfully",
-      resource
-    });
     await logActivity({
       user: req.user,
       action: "RESOURCE_CREATED",
       description: `Created resource "${resource.name}"`,
       entityType: "Resource",
       entityId: resource._id
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Resource created successfully",
+      resource
     });
 
   } catch (error) {
@@ -136,13 +137,6 @@ const getResources = async (req, res) => {
       pages: Math.ceil(total / pageSize),
       resources
     });
-    await logActivity({
-      user: req.user,
-      action: "RESOURCE_UPDATED",
-      description: `Updated resource "${resource.name}"`,
-      entityType: "Resource",
-      entityId: resource._id
-    });
 
   } catch (error) {
     res.status(500).json({
@@ -179,13 +173,6 @@ const getResourceById = async (req, res) => {
     res.status(200).json({
       success: true,
       resource
-    });
-    await logActivity({
-      user: req.user,
-      action: "RESOURCE_DELETED",
-      description: `Deleted resource "${resource.name}"`,
-      entityType: "Resource",
-      entityId: resource._id
     });
 
   } catch (error) {
@@ -248,8 +235,14 @@ const updateResource = async (req, res) => {
       });
     }
 
-    if (updates.name) updates.name = updates.name.trim();
-    if (updates.region) updates.region = updates.region.trim();
+    const sanitizedUpdates = {};
+    for (const key of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(updates, key)) {
+        sanitizedUpdates[key] = updates[key];
+      }
+    }
+    if (sanitizedUpdates.name) sanitizedUpdates.name = sanitizedUpdates.name.trim();
+    if (sanitizedUpdates.region) sanitizedUpdates.region = sanitizedUpdates.region.trim();
 
     const filter = req.user.role === "admin"
       ? { _id: req.params.id }
@@ -257,7 +250,7 @@ const updateResource = async (req, res) => {
 
     const resource = await Resource.findOneAndUpdate(
       filter,
-      updates,
+      sanitizedUpdates,
       {
         new: true,
         runValidators: true
@@ -270,6 +263,14 @@ const updateResource = async (req, res) => {
         message: "Resource not found"
       });
     }
+
+    await logActivity({
+      user: req.user,
+      action: "RESOURCE_UPDATED",
+      description: `Updated resource "${resource.name}"`,
+      entityType: "Resource",
+      entityId: resource._id
+    });
 
     res.status(200).json({
       success: true,
@@ -307,6 +308,14 @@ const deleteResource = async (req, res) => {
         message: "Resource not found"
       });
     }
+
+    await logActivity({
+      user: req.user,
+      action: "RESOURCE_DELETED",
+      description: `Deleted resource "${resource.name}"`,
+      entityType: "Resource",
+      entityId: resource._id
+    });
 
     res.status(200).json({
       success: true,

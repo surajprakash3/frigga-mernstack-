@@ -3,6 +3,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const protect = async (req, res, next) => {
+  let decoded;
   try {
     const authHeader = req.headers.authorization;
 
@@ -15,11 +16,18 @@ const protect = async (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
-    const decoded = jwt.verify(
+    decoded = jwt.verify(
       token,
       process.env.JWT_SECRET
     );
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired token"
+    });
+  }
 
+  try {
     const user = await User.findById(decoded.id);
 
     if (!user) {
@@ -40,9 +48,9 @@ const protect = async (req, res, next) => {
     next();
 
   } catch (error) {
-    return res.status(401).json({
+    return res.status(503).json({
       success: false,
-      message: "Invalid or expired token"
+      message: "Authentication service unavailable"
     });
   }
 };

@@ -8,13 +8,25 @@ import ErrorMessage from '../components/common/ErrorMessage'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    adminService.dashboard().then((response) => setStats(response.data.stats)).catch((err) => setError(getApiError(err, 'Unable to load admin dashboard')))
+    adminService.dashboard()
+      .then((response) => setStats(response.data.stats))
+      .catch((err) => setError(getApiError(err, 'Unable to load admin dashboard')))
+      .finally(() => setLoading(false))
   }, [])
 
-  if (!stats) return <Loading label="Loading admin dashboard..." />
+  if (loading) return <Loading label="Loading admin dashboard..." />
+  if (!stats) {
+    return (
+      <div className="page-content">
+        <section className="page-heading"><div><p className="eyebrow">Administration</p><h2>System dashboard</h2></div></section>
+        <ErrorMessage message={error || 'Unable to load admin dashboard'} />
+      </div>
+    )
+  }
   return (
     <div className="page-content">
       <section className="page-heading"><div><p className="eyebrow">Administration</p><h2>System dashboard</h2></div></section>

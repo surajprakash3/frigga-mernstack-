@@ -1,4 +1,5 @@
 import { Menu, Bell } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 
 export default function Navbar({ title, onMenu }) {
@@ -16,9 +17,9 @@ export default function Navbar({ title, onMenu }) {
         <h1>{title}</h1>
       </div>
       <div className="topbar-actions">
-        <span className="notification-placeholder" title="Notifications unavailable">
+        <Link className="notification-placeholder" to="/alerts" aria-label="View alerts" title="Alerts">
           <Bell size={18} />
-        </span>
+        </Link>
         <div className="user-chip">
           <span className="avatar">{initials}</span>
           <span className="user-details">

@@ -3,8 +3,15 @@ import HealthBadge from './HealthBadge'
 export default function MonitoringCard({ item, onOpen }) {
   const resource = item.resource
   const metrics = item.metrics
+  const handleKeyDown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      onOpen(resource)
+    }
+  }
+
   return (
-    <article className="panel monitoring-card" role="button" tabIndex={0} onClick={() => onOpen(resource)}>
+    <article className="panel monitoring-card" role="button" tabIndex={0} onClick={() => onOpen(resource)} onKeyDown={handleKeyDown}>
       <header>
         <div>
           <p>{resource.provider} · {resource.region}</p>

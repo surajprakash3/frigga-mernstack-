@@ -1,6 +1,16 @@
+import { useEffect } from 'react'
 import { X } from 'lucide-react'
 
 export default function ResourceModal({ open, title, onClose, children }) {
+  useEffect(() => {
+    if (!open) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [open, onClose])
+
   if (!open) return null
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={title}>

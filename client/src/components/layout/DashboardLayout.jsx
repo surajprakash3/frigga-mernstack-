@@ -20,12 +20,15 @@ export default function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
 
+  const title = titles[location.pathname]
+    || (location.pathname.startsWith('/incidents/') ? 'Incident details' : 'CloudOps')
+
   return (
     <div className="app-shell">
       <div className="desktop-sidebar"><Sidebar /></div>
       <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="workspace">
-        <Navbar title={titles[location.pathname] || 'CloudOps'} onMenu={() => setMobileOpen(true)} />
+        <Navbar title={title} onMenu={() => setMobileOpen(true)} />
         <main className="workspace-main"><Outlet /></main>
       </div>
     </div>
