@@ -2,6 +2,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { logActivity } = require("../services/activityService");
 
 const { registerSchema, loginSchema } =
   require("../utils/validators");
@@ -52,6 +53,13 @@ const register = async (req, res) => {
     });
 
     const token = generateToken(user);
+    await logActivity({
+      user,
+      action: "USER_REGISTERED",
+      description: "Registered a new account",
+      entityType: "User",
+      entityId: user._id
+    });
 
     return res.status(201).json({
       success: true,
@@ -102,6 +110,12 @@ const login = async (req, res) => {
         message: "Invalid email or password"
       });
     }
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Account is inactive"
+      });
+    }
 
     const isMatch = await bcrypt.compare(
       password,
@@ -116,6 +130,13 @@ const login = async (req, res) => {
     }
 
     const token = generateToken(user);
+    await logActivity({
+      user,
+      action: "USER_LOGIN",
+      description: "Logged in successfully",
+      entityType: "User",
+      entityId: user._id
+    });
 
     return res.status(200).json({
       success: true,

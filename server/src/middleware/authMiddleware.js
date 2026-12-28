@@ -28,6 +28,12 @@ const protect = async (req, res, next) => {
         message: "User no longer exists"
       });
     }
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Account is inactive"
+      });
+    }
 
     req.user = user;
 
